@@ -1,0 +1,748 @@
+basePath: /api/v1
+definitions:
+  domain.Product:
+    properties:
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      sku:
+        type: string
+      unit_price:
+        type: number
+      updated_at:
+        type: string
+    type: object
+  domain.Warehouse:
+    properties:
+      code:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: integer
+      location:
+        type: string
+      max_capacity:
+        type: integer
+      name:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  handlers.AddStockRequest:
+    properties:
+      notes:
+        type: string
+      product_id:
+        type: integer
+      quantity:
+        type: integer
+      warehouse_id:
+        type: integer
+    required:
+    - product_id
+    - quantity
+    - warehouse_id
+    type: object
+  handlers.AdjustStockRequest:
+    properties:
+      new_quantity:
+        minimum: 0
+        type: integer
+      notes:
+        type: string
+      product_id:
+        type: integer
+      warehouse_id:
+        type: integer
+    required:
+    - new_quantity
+    - product_id
+    - warehouse_id
+    type: object
+  handlers.RemoveStockRequest:
+    properties:
+      notes:
+        type: string
+      product_id:
+        type: integer
+      quantity:
+        type: integer
+      warehouse_id:
+        type: integer
+    required:
+    - product_id
+    - quantity
+    - warehouse_id
+    type: object
+  response.JSON:
+    properties:
+      data: {}
+      error:
+        type: string
+      message:
+        type: string
+      success:
+        type: boolean
+    type: object
+  service.TransferStockRequest:
+    properties:
+      dest_warehouse_id:
+        type: integer
+      notes:
+        type: string
+      product_id:
+        type: integer
+      quantity:
+        type: integer
+      source_warehouse_id:
+        type: integer
+    required:
+    - dest_warehouse_id
+    - product_id
+    - quantity
+    - source_warehouse_id
+    type: object
+host: localhost:8080
+info:
+  contact:
+    email: support@warehouse.com
+    name: API Support
+  description: A professional WMS using Gin and GORM with Layered N-Tier Architecture
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+  termsOfService: http://swagger.io/terms/
+  title: Warehouse Management System API
+  version: "1.0"
+paths:
+  /inventory/add:
+    post:
+      consumes:
+      - application/json
+      description: Add inventory to a specific product in a warehouse
+      parameters:
+      - description: Add stock request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.AddStockRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.JSON'
+      summary: Add stock to a warehouse
+      tags:
+      - inventory
+  /inventory/adjust:
+    post:
+      consumes:
+      - application/json
+      description: Set stock to a specific quantity for a product in a warehouse
+      parameters:
+      - description: Adjust stock request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.AdjustStockRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.JSON'
+      summary: Adjust stock quantity
+      tags:
+      - inventory
+  /inventory/product/{product_id}/warehouse/{warehouse_id}:
+    get:
+      description: Retrieve stock for a specific product in a specific warehouse
+      parameters:
+      - description: Product ID
+        in: path
+        name: product_id
+        required: true
+        type: integer
+      - description: Warehouse ID
+        in: path
+        name: warehouse_id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.JSON'
+      summary: Get a specific stock item
+      tags:
+      - inventory
+  /inventory/product/id/{id}:
+    get:
+      description: Retrieve all stock items for a specific product
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.JSON'
+      summary: Get stock by product
+      tags:
+      - inventory
+  /inventory/remove:
+    post:
+      consumes:
+      - application/json
+      description: Remove inventory from a specific product in a warehouse
+      parameters:
+      - description: Remove stock request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.RemoveStockRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.JSON'
+      summary: Remove stock from a warehouse
+      tags:
+      - inventory
+  /inventory/transfer:
+    post:
+      consumes:
+      - application/json
+      description: Transfer inventory from one warehouse to another with transaction
+        safety
+      parameters:
+      - description: Transfer stock request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/service.TransferStockRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.JSON'
+      summary: Transfer stock between warehouses
+      tags:
+      - inventory
+  /inventory/warehouse/{id}:
+    get:
+      description: Retrieve all stock items in a specific warehouse
+      parameters:
+      - description: Warehouse ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.JSON'
+      summary: Get stock by warehouse
+      tags:
+      - inventory
+  /movements:
+    get:
+      description: Get a paginated list of all stock movements
+      parameters:
+      - default: 20
+        description: Limit
+        in: query
+        name: limit
+        type: integer
+      - default: 0
+        description: Offset
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.JSON'
+      summary: List all stock movements
+      tags:
+      - movements
+  /movements/{id}:
+    get:
+      description: Retrieve a stock movement log by its ID
+      parameters:
+      - description: Movement ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.JSON'
+      summary: Get a stock movement by ID
+      tags:
+      - movements
+  /movements/product/{id}:
+    get:
+      description: Get a paginated list of stock movements for a specific product
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - default: 20
+        description: Limit
+        in: query
+        name: limit
+        type: integer
+      - default: 0
+        description: Offset
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.JSON'
+      summary: List movements by product
+      tags:
+      - movements
+  /movements/warehouse/{id}:
+    get:
+      description: Get a paginated list of stock movements for a specific warehouse
+      parameters:
+      - description: Warehouse ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - default: 20
+        description: Limit
+        in: query
+        name: limit
+        type: integer
+      - default: 0
+        description: Offset
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.JSON'
+      summary: List movements by warehouse
+      tags:
+      - movements
+  /products:
+    get:
+      description: Get a paginated list of products
+      parameters:
+      - default: 10
+        description: Limit
+        in: query
+        name: limit
+        type: integer
+      - default: 0
+        description: Offset
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.JSON'
+      summary: List all products
+      tags:
+      - products
+    post:
+      consumes:
+      - application/json
+      description: Create a new product in the system
+      parameters:
+      - description: Product data
+        in: body
+        name: product
+        required: true
+        schema:
+          $ref: '#/definitions/domain.Product'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.JSON'
+      summary: Create a new product
+      tags:
+      - products
+  /products/{id}:
+    delete:
+      description: Delete a product by ID
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.JSON'
+      summary: Delete a product
+      tags:
+      - products
+    get:
+      description: Retrieve a product by its ID
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.JSON'
+      summary: Get a product by ID
+      tags:
+      - products
+    put:
+      consumes:
+      - application/json
+      description: Update an existing product
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Product data
+        in: body
+        name: product
+        required: true
+        schema:
+          $ref: '#/definitions/domain.Product'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.JSON'
+      summary: Update a product
+      tags:
+      - products
+  /warehouses:
+    get:
+      description: Get a paginated list of warehouses
+      parameters:
+      - default: 10
+        description: Limit
+        in: query
+        name: limit
+        type: integer
+      - default: 0
+        description: Offset
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.JSON'
+      summary: List all warehouses
+      tags:
+      - warehouses
+    post:
+      consumes:
+      - application/json
+      description: Create a new warehouse in the system
+      parameters:
+      - description: Warehouse data
+        in: body
+        name: warehouse
+        required: true
+        schema:
+          $ref: '#/definitions/domain.Warehouse'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.JSON'
+      summary: Create a new warehouse
+      tags:
+      - warehouses
+  /warehouses/{id}:
+    delete:
+      description: Delete a warehouse by ID
+      parameters:
+      - description: Warehouse ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.JSON'
+      summary: Delete a warehouse
+      tags:
+      - warehouses
+    get:
+      description: Retrieve a warehouse by its ID
+      parameters:
+      - description: Warehouse ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.JSON'
+      summary: Get a warehouse by ID
+      tags:
+      - warehouses
+    put:
+      consumes:
+      - application/json
+      description: Update an existing warehouse
+      parameters:
+      - description: Warehouse ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Warehouse data
+        in: body
+        name: warehouse
+        required: true
+        schema:
+          $ref: '#/definitions/domain.Warehouse'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.JSON'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.JSON'
+      summary: Update a warehouse
+      tags:
+      - warehouses
+swagger: "2.0"
